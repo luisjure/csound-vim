@@ -1,7 +1,7 @@
 " this file is part of csound-vim
 " https://github.com/luisjure/csound-vim
 " Language:	csound
-" Maintainer:	luis jure <lj@eumus.edu.uy>
+" Maintainer:	luis jure <luisjure@internet.com.uy>
 " License:	MIT
 
 if exists('b:did_ftplugin')

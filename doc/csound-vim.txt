@@ -1,6 +1,6 @@
 *csound-vim.txt*	Csound tools for Vim
 
-Author:  Luis Jure <lj@eumus.edu.uy>
+Author:  luis jure <luisjure@internet.com.uy>
 License: MIT
 Home:    https://github.com/luisjure/csound-vim
 
