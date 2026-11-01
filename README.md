@@ -6,12 +6,14 @@
 Csound development environment.
 
 It provides several functionalities for editing Csound files (`.orc`, `.sco`, `.csd`, `.udo`), like syntax recognition and
-highlighting, folding, autocompletion, on-line reference and templates, as well as macros for compiling the .csd file and listening to the results, without leaving the editor.
+highlighting, folding, autocompletion, quick access to the Csound manual and templates, as well as macros for compiling the .csd file and listening to the results, without leaving the editor.
 
 **`csound-vim`** can be combined with Steven Yi's [csound-repl](https://github.com/kunstmusik/csound-repl) for live coding.
 
 
 ## Installation
+
+`csound-vim` requires Vim 9.1 or later, or Neovim 0.10 or later.
 
 `csound-vim` follows the standard Vim plugin structure, and can be installed like any other plugin.
 
@@ -57,7 +59,7 @@ Although it is generally recommended to install Vim plugins locally under users'
 
 The plugin provides highlighting of all (or most) Csound syntactic elements. 
 
-The list of opcodes for highlighting is loaded from an external file. By default, the file **`syntax/opcodes`** will be used, containing a list of `opcodes` updated to Csound 6.14.
+The list of opcodes for highlighting is loaded from an external file. By default, the file **`syntax/csound_opcodes`** will be used, containing a list of `opcodes` updated to Csound 6.14.
 
 #### user-defined `opcodes` list
 
@@ -78,11 +80,11 @@ The [folding](http://vimdoc.sourceforge.net/htmldoc/usr_28.html) function in Vim
 
 By default, the folding method is set to `syntax` by the plugin. It has been reported that, on some systems, folding might impact the performance negatively for large files with many folds. If that is the case, syntax folding can be disabled by including this line in `.vimrc`:
 
-    autocmd Syntax csound setlocal foldmethod=manual
+    let g:csound_fold = 0
 
 To keep syntax folding, but having the folds open by default when creating or opening a file, this line should be included instead:
 
-    autocmd Syntax csound normal zR
+    autocmd FileType csound normal zR
 
 ### macros
 
@@ -112,29 +114,27 @@ A dictionary is included with all the valid `opcode` names in the language, to b
 In insert or replace mode, type a few letters and then press `Ctrl-n` or `Ctrl-p`; a menu will appear with all the possible completions.
 See [`:he ins-completion`](http://vimdoc.sourceforge.net/htmldoc/insert.html#ins-completion) for more details.
 
-### html manual
+### Csound manual
 
-In normal mode, the **`F1`** key opens in the default web browser the manual page for the opcode under the cursor.
+In normal mode, **`K`** opens the [Csound manual](https://github.com/csound/manual) page for the opcode, operator or directive under the cursor; **`F1`** always opens it in the web browser.
 
-The global variable `g:csound_manual` can be defined in `.vimrc`, pointing to a local directory with the html manual:
+If the global variable `g:csound_manual` points to a local checkout of the manual, the Markdown source of the page is shown in a read-only window inside Vim (works offline, `q` closes it, `gf` follows links). Otherwise, the page of the [web manual](https://csound.com/manual/) is opened in the default browser.
 
-    let g:csound_manual = "/path_to_manual/html/"
+    git clone https://github.com/csound/manual ~/src/csound-manual
 
-If this variable is not defined, the web version at [csound.github.io](https://csound.com/docs/manual/index.html) will be opened, if there is a working Internet connection.
+and in `.vimrc`:
 
-### online help
+    let g:csound_manual = "~/src/csound-manual"
 
-(This feature is buggy and not maintained, it is recommended to use the html manual with **`F1`**, as described above.)
-
-Online documentation for most Csound elements is available through the `:he[lp]` command, or typing **`K`** when the cursor is on the element in normal mode. See [`:he help`](http://vimdoc.sourceforge.net/htmldoc/helphelp.html) and [`:he K`](http://vimdoc.sourceforge.net/htmldoc/various.html#K) for more details. 
-
-The help file is based on an abridged version of the Csound html manual, version 6.07.
+**`:CsoundManual name`** looks up any name, with tab completion.
 
 ### example `csd`
 
-In normal mode, the **`F2`** key opens in a new tab the example `csd` for the opcode under the cursor, if it exists and its name is of the form `opcode.csd`.
+With a local copy of the manual, the **`F2`** key opens in a new tab an example `csd` for the opcode under the cursor, as included in its manual page. The "modern" version of the examples is preferred; set `g:csound_example_style` to `"classic"` to change that.
 
-This only works if the global variable `g:csound_manual` is defined and points to a local copy of the html manual.
+### documentation
+
+See **`:help csound-vim`** for all options, commands and mappings. Run `:helptags ALL` after installing the plugin, unless your plugin manager does it for you.
 
 ## Contributing
 

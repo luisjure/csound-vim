@@ -20,12 +20,6 @@ syntax case match
 " no spell check in code
 syntax spell notoplevel
 
-" set help program to vim help
-set keywordprg=
-
-" set fold method
-set foldmethod=syntax
-
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 " load list of all opcodes from a file
 let mycsound_opcodes=globpath(&rtp, "syntax/mycsound_opcodes")

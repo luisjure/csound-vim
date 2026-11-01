@@ -1,0 +1,216 @@
+*csound-vim.txt*	Csound tools for Vim
+
+Author:  Luis Jure <lj@eumus.edu.uy>
+License: MIT
+Home:    https://github.com/luisjure/csound-vim
+
+==============================================================================
+CONTENTS						*csound-vim-contents*
+
+  1. Introduction ............................ |csound-vim|
+  2. Requirements and installation ........... |csound-install|
+  3. Highlighting and folding ................ |csound-syntax|
+  4. Completion .............................. |csound-completion|
+  5. The Csound manual ....................... |csound-manual|
+  6. Compiling and playing ................... |csound-compile|
+  7. Template ................................ |csound-template|
+  8. Options ................................. |csound-options|
+  9. Commands and mappings ................... |csound-commands|
+
+==============================================================================
+1. Introduction					*csound-vim* *csound*
+
+csound-vim turns Vim into a simple Csound development environment. It
+provides syntax highlighting and folding, completion of opcode names, quick
+access to the Csound manual, a template for new files, and mappings to
+compile the current file and listen to the result.
+
+Files with the extensions .csd, .orc, .sco and .udo get the filetype
+"csound".
+
+==============================================================================
+2. Requirements and installation			*csound-install*
+
+Vim 9.1 or later, or Neovim 0.10 or later.
+
+Install it like any other plugin, for example with Vim's packages: >
+
+	git clone https://github.com/luisjure/csound-vim \
+	    ~/.vim/pack/plugins/start/csound-vim
+<
+Then generate the help tags, so that this help file can be found: >
+
+	:helptags ALL
+<
+Filetype detection, filetype plugins and syntax highlighting must be on;
+most configurations already have this in the vimrc: >
+
+	filetype plugin on
+	syntax on
+<
+==============================================================================
+3. Highlighting and folding				*csound-syntax*
+
+Opcodes, operators, variables, control flow, labels, macros, comments,
+strings, CSD sections and score statements are highlighted.
+
+The list of opcodes is read from the file syntax/csound_opcodes in the
+plugin directory. If syntax/mycsound_opcodes exists it is used instead; it
+can be generated from the output of "csound -z" with one of the scripts
+opcodelistfromcsound-z.sh or opcodelistfromcsound-z.py, run from the plugin
+directory, to match the opcodes of the installed Csound.
+
+						*csound-folding*
+CSD sections, instruments, user-defined opcodes, multi-line comments and
+macro definitions can be folded. Syntax folding is enabled by default; to
+disable it set |g:csound_fold| to 0. To keep it but open all folds when a
+file is loaded, add to the vimrc: >
+
+	autocmd FileType csound normal zR
+<
+==============================================================================
+4. Completion						*csound-completion*
+
+The names of all opcodes are added to the 'dictionary', and the dictionary
+to 'complete', so CTRL-N and CTRL-P in insert mode complete opcode names
+(see |i_CTRL-N|). Completion works best with a menu; these global settings
+are a good start: >
+
+	set completeopt=menuone,longest
+<
+==============================================================================
+5. The Csound manual					*csound-manual*
+
+K on an opcode, operator or directive opens its page in the Csound manual
+(https://github.com/csound/manual). Where it opens depends on whether a
+local copy of the manual is available:
+
+- With a local checkout of the manual (see |g:csound_manual|), K shows the
+  Markdown source of the page in a window inside Vim. It works offline and
+  always matches your copy of the manual.
+- Without one, K opens the page of the web manual in the default browser.
+
+<F1> always opens the web page in the browser.
+
+Names are looked up as written, Csound is case-sensitive. Operators (==,
++=, &&), directives (#define, #include) and the GEN routines (GEN10, gen07)
+have pages too. To look up a name that is not under the cursor, use
+|:CsoundManual|.
+
+To get a local copy of the manual: >
+
+	git clone https://github.com/csound/manual ~/src/csound-manual
+<
+and in the vimrc: >
+
+	let g:csound_manual = '~/src/csound-manual'
+<
+Update it from time to time with "git pull".
+
+						*csound-manual-window*
+The manual window is read-only and is reused for every lookup. In it:
+
+	K	look up the name under the cursor
+	gf	follow a link to another page, e.g. on ../opcodes/oscil.md
+	q	close the window
+
+						*csound-example*
+<F2> opens in a new tab an example .csd for the opcode under the cursor, as
+included in its manual page. This needs a local copy of the manual. Most
+examples have a "modern" version, with the functional syntax of Csound 7,
+and a "classic" one; |g:csound_example_style| selects which is preferred.
+When there is more than one, you are asked to pick one. The example opens
+read-only; write it elsewhere with ":saveas" to modify it.
+
+==============================================================================
+6. Compiling and playing				*csound-compile*
+
+When a .csd file is opened, these function keys are mapped:
+
+	<F8>	save, compile with the options in <CsOptions>
+	<F9>	save, compile and play in real time ("-o devaudio")
+	<F10>	save, compile to "<file>.wav" and return to Vim
+	<F11>	save, compile to "<file>.wav" and stay in the console
+	<F12>	play "<file>.wav" with aplay
+
+They are defined in macros/csound_macros, and were written for GNU/Linux.
+To use your own, copy that file to macros/mycsound_macros in the plugin
+directory and edit it; if it exists, it is loaded instead.
+
+==============================================================================
+7. Template						*csound-template*
+
+A new .csd file starts with the contents of templates/template.csd from the
+plugin directory.
+
+==============================================================================
+8. Options						*csound-options*
+
+						*g:csound_manual*
+g:csound_manual		string (default: unset)
+	Path to a local checkout of https://github.com/csound/manual (the
+	repository itself or its docs/ directory). When set, K shows manual
+	pages inside Vim and <F2> can open examples. >
+		let g:csound_manual = '~/src/csound-manual'
+<
+	Note: in older versions of csound-vim this pointed to a copy of the
+	HTML manual of Csound 6, which is no longer supported.
+
+						*g:csound_manual_url*
+g:csound_manual_url	string (default: "https://csound.com/manual/")
+	Base URL of the web manual.
+
+						*g:csound_manual_window*
+g:csound_manual_window	string (default: "split")
+	How to open the manual window: "split", "vsplit" or "tab".
+	Command modifiers override it: ":vertical CsoundManual oscili".
+
+						*g:csound_example_style*
+g:csound_example_style	string (default: "modern")
+	Preferred version of the examples: "modern" or "classic".
+
+						*g:csound_browser*
+g:csound_browser	string or list (default: unset)
+	Program used to open web pages; the URL is added as its last
+	argument. By default Vim's |:URLOpen| or Neovim's vim.ui.open() is
+	used. >
+		let g:csound_browser = 'firefox'
+		let g:csound_browser = ['firefox', '--new-window']
+<
+						*g:csound_fold*
+g:csound_fold		number (default: 1)
+	Set to 0 to disable syntax folding, see |csound-folding|.
+
+						*g:csound_no_mappings*
+g:csound_no_mappings	number (default: 0)
+	Set to 1 to not define K, <F1> and <F2>. Map the |<Plug>| mappings
+	from |csound-commands| to your own keys instead.
+
+==============================================================================
+9. Commands and mappings				*csound-commands*
+
+					*:CsoundManual*
+:CsoundManual [name]	Open the manual page for {name}, or for the name
+			under the cursor. Inside Vim with a local manual,
+			in the browser otherwise. Accepts command modifiers
+			such as |:vertical| and |:tab|.
+
+:CsoundManual! [name]	Open the page of the web manual in the browser.
+
+					*:CsoundExample*
+:CsoundExample [name]	Open an example for {name}, or for the name under
+			the cursor. See |csound-example|.
+
+Default mappings in csound buffers, and the <Plug> mappings they use:
+
+	K	<Plug>(csound-manual)		*<Plug>(csound-manual)*
+	<F1>	<Plug>(csound-manual-browser)	*<Plug>(csound-manual-browser)*
+	<F2>	<Plug>(csound-example)		*<Plug>(csound-example)*
+
+For example, to use <Leader>m for the manual in the browser: >
+
+	let g:csound_no_mappings = 1
+	autocmd FileType csound nmap <buffer> K <Plug>(csound-manual)
+	autocmd FileType csound nmap <buffer> <Leader>m <Plug>(csound-manual-browser)
+<
+ vim:tw=78:ts=8:noet:ft=help:norl:
