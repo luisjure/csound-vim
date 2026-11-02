@@ -125,17 +125,50 @@ read-only; write it elsewhere with ":saveas" to modify it.
 ==============================================================================
 6. Compiling and playing				*csound-compile*
 
-When a .csd file is opened, these function keys are mapped:
+These function keys save the file and run Csound on it in the background:
+you can go on editing while it runs.
 
-	<F8>	save, compile with the options in <CsOptions>
-	<F9>	save, compile and play in real time ("-o devaudio")
-	<F10>	save, compile to "<file>.wav" and return to Vim
-	<F11>	save, compile to "<file>.wav" and stay in the console
-	<F12>	play "<file>.wav" with aplay
+	<F8>	run with the options in <CsOptions>
+	<F9>	run in real time, see |g:csound_realtime_flags|
+	<F10>	render to "<file>.wav", see |g:csound_render_flags|
+	<F11>	check the syntax, errors go to the quickfix list
+	<F12>	play "<file>.wav", see |g:csound_player|
 
-They are defined in macros/csound_macros, and were written for GNU/Linux.
-To use your own, copy that file to macros/mycsound_macros in the plugin
-directory and edit it; if it exists, it is loaded instead.
+Pressing <F8>, <F9>, <F10> or <F12> while Csound is running (or a file is
+playing) stops it instead.
+
+						*csound-run*
+The output of Csound is shown in a window at the bottom, which is reused for
+every run. When Csound ends, the errors it reported go to the |quickfix|
+list, and the quickfix window opens if there are any: <Enter> on an error
+jumps to its line. Csound reports some errors on a line near the actual one.
+
+A .csd file is run alone. An .orc file is run with the .sco of the same name
+if there is one, and alone otherwise ("--orc"); a .sco file with the .orc of
+the same name. A .udo file cannot be run, but its syntax can be checked.
+Csound runs in the directory of the file, so relative paths in it work.
+
+						*csound-compiler*
+The "csound" |compiler| is set for csound buffers, so |:make| checks the
+syntax of the file with "csound --syntax-check-only"; arguments to :make are
+passed to Csound.
+
+To change the flags, see |csound-options|.
+
+						*csound-macros* *mycsound_macros*
+To define your own mappings, put them in a file macros/mycsound_macros in
+your Vim directory: ~/.vim/macros/mycsound_macros, or
+~/.config/nvim/macros/mycsound_macros in Neovim (any directory in
+'runtimepath' works, including the plugin directory, as in older versions).
+When the file exists, it is loaded in every csound buffer instead of the
+default mappings of <F8> to <F12>; K, <F1> and <F2> are kept. Start from
+macros/mycsound_macros.example in the plugin directory, e.g.: >
+
+	nnoremap <buffer> <F9> :CsoundRun -d -odac -B512 -b128<CR>
+	nnoremap <buffer> <F7> :CsoundStop<CR>
+<
+<buffer> keeps a mapping in csound buffers. A file written for older
+versions of csound-vim, with mappings to ":!csound", still works.
 
 ==============================================================================
 7. Template						*csound-template*
@@ -177,13 +210,39 @@ g:csound_browser	string or list (default: unset)
 		let g:csound_browser = 'firefox'
 		let g:csound_browser = ['firefox', '--new-window']
 <
+						*g:csound_command*
+g:csound_command	string or list (default: "csound")
+	The Csound executable, and arguments for every run.
+
+						*g:csound_realtime_flags*
+g:csound_realtime_flags	string or list (default: "-d -odac")
+	Flags for running in real time with <F9> and |:CsoundRealtime|.
+
+						*g:csound_render_flags*
+g:csound_render_flags	string or list (default: "-d -W")
+	Flags for rendering with <F10> and |:CsoundRender|, to which
+	"-o <file>.wav" is added.
+
+						*g:csound_player*
+g:csound_player		string or list (default: see below)
+	Program used to play the rendered file, which is added as its last
+	argument. By default: afplay on macOS; on other systems the first
+	of pw-play, paplay, aplay and play that is installed; on Windows,
+	if none, the default application for .wav files. >
+		let g:csound_player = 'mpv'
+		let g:csound_player = ['ffplay', '-nodisp', '-autoexit']
+<
+						*g:csound_output_height*
+g:csound_output_height	number (default: 10)
+	Height of the window with the output of Csound.
+
 						*g:csound_fold*
 g:csound_fold		number (default: 1)
 	Set to 0 to disable syntax folding, see |csound-folding|.
 
 						*g:csound_no_mappings*
 g:csound_no_mappings	number (default: 0)
-	Set to 1 to not define K, <F1> and <F2>. Map the |<Plug>| mappings
+	Set to 1 to not define K and the function keys. Map the |<Plug>| mappings
 	from |csound-commands| to your own keys instead.
 
 ==============================================================================
@@ -201,11 +260,37 @@ g:csound_no_mappings	number (default: 0)
 :CsoundExample [name]	Open an example for {name}, or for the name under
 			the cursor. See |csound-example|.
 
+					*:CsoundRun*
+:CsoundRun [args]	Save the file and run Csound on it, with {args}
+			added to the command line. See |csound-run|.
+
+					*:CsoundRealtime*
+:CsoundRealtime		Run in real time, with |g:csound_realtime_flags|.
+
+					*:CsoundRender*
+:CsoundRender [args]	Render to "<file>.wav", with |g:csound_render_flags|
+			and {args}.
+
+					*:CsoundPlay*
+:CsoundPlay [file]	Play {file}, by default the file written by
+			|:CsoundRender|, with |g:csound_player|.
+
+					*:CsoundStop*
+:CsoundStop		Stop Csound, or the player.
+
 Default mappings in csound buffers, and the <Plug> mappings they use:
 
 	K	<Plug>(csound-manual)		*<Plug>(csound-manual)*
 	<F1>	<Plug>(csound-manual-browser)	*<Plug>(csound-manual-browser)*
 	<F2>	<Plug>(csound-example)		*<Plug>(csound-example)*
+	<F8>	<Plug>(csound-run)		*<Plug>(csound-run)*
+	<F9>	<Plug>(csound-realtime)		*<Plug>(csound-realtime)*
+	<F10>	<Plug>(csound-render)		*<Plug>(csound-render)*
+	<F11>	<Plug>(csound-check)		*<Plug>(csound-check)*
+	<F12>	<Plug>(csound-play)		*<Plug>(csound-play)*
+		<Plug>(csound-stop)		*<Plug>(csound-stop)*
+
+The run, realtime, render and play mappings stop Csound when it is running.
 
 For example, to use <Leader>m for the manual in the browser: >
 

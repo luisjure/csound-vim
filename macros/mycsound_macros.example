@@ -1,0 +1,30 @@
+" this file is part of csound-vim
+" https://github.com/luisjure/csound-vim
+" Maintainer:	luis jure <luisjure@internet.com.uy>
+" License:	MIT
+"
+" Example of user-defined macros, see :help csound-macros
+" Copy it to ~/.vim/macros/mycsound_macros (Neovim:
+" ~/.config/nvim/macros/mycsound_macros) and edit it. When that file exists
+" it is loaded in every csound buffer instead of the default mappings of the
+" function keys. <buffer> keeps the mappings in csound buffers.
+
+" run with the options in <CsOptions>
+nnoremap <buffer> <F8>  :CsoundRun<CR>
+" run in real time, with a smaller buffer
+nnoremap <buffer> <F9>  :CsoundRun -d -odac -B512 -b128<CR>
+" render to <file>.wav
+nnoremap <buffer> <F10> :CsoundRender<CR>
+" check the syntax, errors go to the quickfix list
+nnoremap <buffer> <F11> :update <Bar> make<CR>
+" play <file>.wav
+nnoremap <buffer> <F12> :CsoundPlay<CR>
+" stop Csound or the player
+nnoremap <buffer> <F7>  :CsoundStop<CR>
+
+" the default mappings, which stop Csound when pressed again, are:
+" nmap <buffer> <F8>  <Plug>(csound-run)
+" nmap <buffer> <F9>  <Plug>(csound-realtime)
+" nmap <buffer> <F10> <Plug>(csound-render)
+" nmap <buffer> <F11> <Plug>(csound-check)
+" nmap <buffer> <F12> <Plug>(csound-play)

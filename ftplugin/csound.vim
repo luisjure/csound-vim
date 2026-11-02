@@ -28,18 +28,39 @@ if get(g:, 'csound_fold', 1)
   setlocal foldmethod=syntax
 endif
 
+" :make checks the syntax
+if !exists('b:current_compiler')
+  compiler csound
+endif
+
 let b:undo_ftplugin = 'setlocal commentstring< comments< dictionary< complete<'
-      \ . ' keywordprg< foldmethod<'
+      \ . ' keywordprg< foldmethod< makeprg< errorformat<'
+      \ . ' | unlet! b:current_compiler'
+
+" user-defined macros: macros/mycsound_macros anywhere in 'runtimepath',
+" e.g. ~/.vim/macros/mycsound_macros, replaces the function-key mappings
+let s:macros = globpath(&runtimepath, 'macros/mycsound_macros', 0, 1)
 
 if !get(g:, 'csound_no_mappings', 0)
-  nmap <buffer> K    <Plug>(csound-manual)
-  nmap <buffer> <F1> <Plug>(csound-manual-browser)
-  nmap <buffer> <F2> <Plug>(csound-example)
-  " no space before '|': it would become part of the {lhs}
-  let b:undo_ftplugin .= ' | silent! nunmap <buffer> K|'
-        \ . ' silent! nunmap <buffer> <F1>|'
-        \ . ' silent! nunmap <buffer> <F2>'
+  let s:maps = {'K': 'manual', '<F1>': 'manual-browser', '<F2>': 'example'}
+  if empty(s:macros)
+    call extend(s:maps, {'<F8>': 'run', '<F9>': 'realtime', '<F10>': 'render',
+          \ '<F11>': 'check', '<F12>': 'play'})
+  endif
+  let s:undo = []
+  for [s:lhs, s:name] in items(s:maps)
+    execute 'nmap <buffer>' s:lhs '<Plug>(csound-' . s:name . ')'
+    " no space before '|': it would become part of the {lhs}
+    call add(s:undo, 'silent! nunmap <buffer> ' . s:lhs)
+  endfor
+  let b:undo_ftplugin .= ' | ' . join(s:undo, '| ')
+  unlet s:maps s:lhs s:name s:undo
 endif
+
+if !empty(s:macros)
+  execute 'source' fnameescape(s:macros[0])
+endif
+unlet s:macros
 
 let &cpo = s:save_cpo
 unlet s:save_cpo

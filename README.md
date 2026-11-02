@@ -6,7 +6,7 @@
 Csound development environment.
 
 It provides several functionalities for editing Csound files (`.orc`, `.sco`, `.csd`, `.udo`), like syntax recognition and
-highlighting, folding, autocompletion, quick access to the Csound manual and templates, as well as macros for compiling the .csd file and listening to the results, without leaving the editor.
+highlighting, folding, autocompletion, quick access to the Csound manual and templates, as well as commands for compiling Csound files and listening to the results, without leaving the editor.
 
 **`csound-vim`** can be combined with Steven Yi's [csound-repl](https://github.com/kunstmusik/csound-repl) for live coding.
 
@@ -86,23 +86,30 @@ To keep syntax folding, but having the folds open by default when creating or op
 
     autocmd FileType csound normal zR
 
-### macros
+### compiling and playing
 
-Function keys can be mapped to macros to perform operations like saving the `.csd` file, compile it and listen to the results, without leaving the editor.
+Function keys save the file and run Csound on it in the background, so you can keep editing while it runs:
 
-The following default macros are defined in the file **`macros/csound_macros`**:
+- **`F8`** - run with the options in `<CsOptions>`
+- **`F9`** - run in real time (`-d -odac`)
+- **`F10`** - render to `<file>.wav` (`-d -W`)
+- **`F11`** - check the syntax (`:make`)
+- **`F12`** - play the rendered `<file>.wav`
 
-- **`F8`** - save current `.csd` to disk, compile it without extra command line flags (use options in CsOptions)
-- **`F9`** - save current `.csd` to disk, compile it and output to audio card in real-time (`-o dac` flag)
-- **`F10`** - write current `.csd` to disk, compile it and write it to file `./${csd_basename}.wav`, return to Vim
-- **`F11`** - write current `.csd` to disk, compile it and write it to file `./${csd_basename}.wav`, stay in console (for debugging)
-- **`F12`** - play (with the command `aplay`) last compiled file, return to Vim 
+Pressing `F8`, `F9`, `F10` or `F12` again while Csound (or the player) is running stops it.
 
-These macros were designed for GNU/Linux, they might need adjustments for other environments.
+The output of Csound is shown in a window at the bottom. Errors go to the quickfix list, so `Enter` on an error jumps to its line. An `.orc` file is run together with the `.sco` of the same name.
+
+The flags and the audio player can be changed, see `:help csound-compile`.
 
 #### user-defined macros
 
-User-defined macros can be put in the file **`macros/mycsound_macros`**. If this file exists, it will be loaded instead of the default file.
+User-defined macros can be put in the file **`macros/mycsound_macros`** in your Vim directory (`~/.vim/macros/mycsound_macros`, or `~/.config/nvim/macros/mycsound_macros` in Neovim). If this file exists, it is loaded instead of the default mappings of `F8` to `F12`. Start from `macros/mycsound_macros.example`, e.g.:
+
+    nnoremap <buffer> <F9> :CsoundRun -d -odac -B512 -b128<CR>
+    nnoremap <buffer> <F7> :CsoundStop<CR>
+
+A `mycsound_macros` file in the plugin directory, as in older versions, still works.
 
 ### template
 
