@@ -145,8 +145,9 @@ Patches or at least ideas of how to implement the changes are most welcome.
 
 ### Acknowledgements
 
-People who contributed with ideas, suggestions, patches, or simply encouragement include: Nicola Bernardini, Brett Cornwall, Jay Chernik, Pete Goodeve, Dave Phillips, and Steven Yi. Update to Csound 7
-assisted by Claude.
+People who contributed with ideas, suggestions, patches, or simply encouragement include: Nicola Bernardini, Brett Cornwall, Jay Chernik, Pete Goodeve, Dave Phillips, and Steven Yi.
+
+The update to Csound 7 was done with the assistance of Claude (Anthropic).
 
 ## License
 
