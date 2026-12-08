@@ -46,7 +46,11 @@ let b:undo_ftplugin = 'setlocal commentstring< comments< dictionary< complete<'
 let s:macros = globpath(&runtimepath, 'macros/mycsound_macros', 0, 1)
 
 if !get(g:, 'csound_no_mappings', 0)
-  let s:maps = {'K': 'manual', '<F1>': 'manual-browser', '<F2>': 'example'}
+  let s:maps = {'K': 'manual'}
+  " g:csound_enable_manual_keys = 0 (from version 0.8) turns off F1 and F2
+  if get(g:, 'csound_enable_manual_keys', 1)
+    call extend(s:maps, {'<F1>': 'manual-browser', '<F2>': 'example'})
+  endif
   if empty(s:macros)
     call extend(s:maps, {'<F8>': 'run', '<F9>': 'realtime', '<F10>': 'render',
           \ '<F11>': 'check', '<F12>': 'play'})

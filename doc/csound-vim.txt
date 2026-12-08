@@ -278,6 +278,11 @@ g:csound_no_mappings	number (default: 0)
 	Set to 1 to not define K and the function keys. Map the |<Plug>| mappings
 	from |csound-commands| to your own keys instead.
 
+						*g:csound_enable_manual_keys*
+g:csound_enable_manual_keys	number (default: 1)
+	Set to 0 to not define F1 and F2, keeping K and the other function
+	keys.
+
 ==============================================================================
 9. Commands and mappings				*csound-commands*
 

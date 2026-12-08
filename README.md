@@ -134,6 +134,10 @@ and in `.vimrc` (or `init.vim` in Neovim):
 
 With a local copy of the manual, the **`F2`** key opens in a new tab an example `csd` for the opcode under the cursor, as included in its manual page. The "modern" version of the examples is preferred; set `g:csound_example_style` to `"classic"` to change that.
 
+To disable the **`F1`** and **`F2`** mappings, keeping `K` and the other function keys:
+
+    let g:csound_enable_manual_keys = 0
+
 ### documentation
 
 See **`:help csound-vim`** for all options, commands and mappings. Run `:helptags ALL` after installing the plugin, unless your plugin manager does it for you.
@@ -145,7 +149,8 @@ Patches or at least ideas of how to implement the changes are most welcome.
 
 ### Acknowledgements
 
-People who contributed with ideas, suggestions, patches, or simply encouragement include: Nicola Bernardini, Brett Cornwall, Jay Chernik, Pete Goodeve, Dave Phillips, and Steven Yi.
+People who contributed with ideas, suggestions, patches, or simply encouragement include: Nicola Bernardini, Brett Cornwall, Jay Chernik, Pete Goodeve, Kenneth Flak, Dave Phillips, José Luis Cruz,
+and Steven Yi.
 
 The update to Csound 7 was done with the assistance of Claude (Anthropic).
 
