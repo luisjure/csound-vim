@@ -150,7 +150,9 @@ function! s:show(file, mods) abort
     execute mods 'split' fnameescape(a:file)
   endif
   let b:csound_manual = 1
-  setlocal filetype=markdown
+  if &filetype !=# 'markdown'
+    setlocal filetype=markdown
+  endif
   setlocal readonly nomodifiable nobuflisted bufhidden=wipe nospell
   setlocal keywordprg=:CsoundManual
   nnoremap <buffer> <silent> K :<C-U>CsoundManual<CR>

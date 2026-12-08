@@ -52,13 +52,45 @@ most configurations already have this in the vimrc: >
 3. Highlighting and folding				*csound-syntax*
 
 Opcodes, operators, variables, control flow, labels, macros, comments,
-strings, CSD sections and score statements are highlighted.
+strings, CSD sections and score statements are highlighted, in the
+classic syntax and in the new syntax of Csound 7: explicit types
+("freq:i", "sig:a[]", "maxamp@global:k", "poscil:a(...)"), the new
+user-defined opcodes ("opcode name(arg:i):(a)"), "struct", "true" and
+"false", "for ... in", "switch", multi-line strings "{{ }}".
 
-The list of opcodes is read from the file syntax/csound_opcodes in the
-plugin directory. If syntax/mycsound_opcodes exists it is used instead; it
-can be generated from the output of "csound -z" with one of the scripts
-opcodelistfromcsound-z.sh or opcodelistfromcsound-z.py, run from the plugin
-directory, to match the opcodes of the installed Csound.
+Scores, both .sco files and the <CsScore> section of a CSD, have their own
+highlighting (syntax/csound_score.vim): statements, instruments and
+tables, carry and ramp symbols, expressions in [ ], macros.
+
+					*csound-colors*
+The syntax groups (csOpcode, csVariable, csType, csScoStatement, ...) are
+linked to the standard ones (|group-name|). To change a colour, add to your
+vimrc, after "syntax on", e.g.: >
+
+	hi link csOpcode Function
+	hi csInstrument ctermfg=blue guifg=blue gui=bold
+<
+":syntax list" shows all the groups of the current buffer.
+
+The default list of opcodes, in syntax/csound_opcodes, has the opcodes of
+Csound 7: those documented in the manual, the usual plugins, and the old
+names that Csound 7 still accepts (ATSadd for atsadd, zdf_1pole for
+zdf1pole).
+					*csound-opcode-list* *mycsound_opcodes*
+To use instead the opcodes of your own Csound, with the plugins you have
+installed, generate the lists syntax/mycsound_opcodes (highlighting) and
+words/mycsound.txt (completion) with one of the scripts in the plugin
+directory: >
+
+	python3 opcodelistfromcsound-z.py
+	sh opcodelistfromcsound-z.sh
+<
+They write the lists to the plugin directory, or to the directory given as
+argument, which can be any directory in 'runtimepath', such as ~/.vim or
+~/.config/nvim. Run them again after installing a new Csound or plugins;
+with -f they replace the lists without asking. The environment variable
+CSOUND sets the Csound command, if it is not "csound". To go back to the
+default lists, delete the two files.
 
 						*csound-folding*
 CSD sections, instruments, user-defined opcodes, multi-line comments and
@@ -66,13 +98,14 @@ macro definitions can be folded. Syntax folding is enabled by default; to
 disable it set |g:csound_fold| to 0. To keep it but open all folds when a
 file is loaded, add to the vimrc: >
 
-	autocmd FileType csound normal zR
+	autocmd FileType csound setlocal foldlevel=99
 <
 ==============================================================================
 4. Completion						*csound-completion*
 
-The names of all opcodes are added to the 'dictionary', and the dictionary
-to 'complete', so CTRL-N and CTRL-P in insert mode complete opcode names
+The names of all opcodes are added to the 'dictionary' (words/csound.txt,
+or words/mycsound.txt, see |csound-opcode-list|), and the dictionary to
+'complete', so CTRL-N and CTRL-P in insert mode complete opcode names
 (see |i_CTRL-N|). Completion works best with a menu; these global settings
 are a good start: >
 

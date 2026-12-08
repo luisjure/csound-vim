@@ -19,20 +19,82 @@ function! s:error(msg) abort
   echohl ErrorMsg | echomsg 'csound-vim: ' . a:msg | echohl None
 endfunction
 
-" 'errorformat' for the messages of the Csound parser, also used by
-" compiler/csound.vim
+" 'errorformat' for the error messages of Csound 7, also used by
+" compiler/csound.vim. An error is followed by the file it is in, and the
+" files that include that one: the first "from file" line ends the error.
+" Some errors come without a file, see csound#run#fix_qflist().
 function! csound#run#errorformat() abort
   return join([
-        \ '%Eerror: syntax error\, %m',
+        \ '%Esyntax error\, %m\,%\s%#line %l\, columns %c%.%#',
+        \ '%Esyntax error\, %m\, line %l',
+        \ '%Esyntax error\, %m',
+        \ '%E%\%%(INIT%\|PERF%\) ERROR in instr %.%# line %l: %m',
+        \ '%+ECannot open %.%#',
+        \ '%Wwarning: %m\, line %l\, columns %c%.%#',
+        \ '%Wwarning: %m\, line %l',
         \ '%Eerror:%\s%\+%m',
-        \ '%ECannot open %m',
-        \ '%CLine:\ %l',
-        \ '%CLine\ %l',
-        \ '%Z\ from\ file\ %f\ (%*\d)\,\ line\ %l:',
-        \ '%Z\ from\ file\ %f\ (%*\d)%.%#',
+        \ '%C  %m\, line %l columns %c%.%#',
+        \ '%CLine:%\s%#%l%.%#',
+        \ '%Zfrom file %f (%*\d)',
         \ '%-C%.%#',
         \ '%-G%.%#',
         \ ], ',')
+endfunction
+
+" the file whose errors come without a file name: the orchestra
+function! s:main_file(file) abort
+  let file = fnamemodify(a:file, ':p')
+  return fnamemodify(file, ':e') ==? 'sco' ? fnamemodify(file, ':r') . '.orc' : file
+endfunction
+
+" complete the quickfix items of a check or run of {file}: an error without
+" a file is in {file} (the orchestra for a score), and an included file
+" that does not exist relative to the current directory is relative to the
+" directory of {file}. Csound repeats some warnings: keep only the first.
+function! s:fix_items(items, file) abort
+  let main = s:main_file(a:file)
+  let dir = fnamemodify(main, ':h')
+  let cwd = fnamemodify(getcwd(), ':p')   " ends with a separator
+  let seen = {}
+  let items = []
+  for item in a:items
+    call add(items, item)
+    if !item.valid
+      continue
+    elseif item.bufnr == 0
+      let item.bufnr = bufadd(main)
+    else
+      let name = fnamemodify(bufname(item.bufnr), ':p')
+      if filereadable(name) || stridx(name, cwd) != 0
+        continue
+      endif
+      let other = fnamemodify(dir, ':p') . name[len(cwd) :]
+      if filereadable(other)
+        let item.bufnr = bufadd(other)
+      endif
+    endif
+    let key = join([item.type, item.bufnr, item.lnum, item.col, item.text], "\n")
+    if has_key(seen, key)
+      call remove(items, -1)
+    endif
+    let seen[key] = 1
+  endfor
+  return items
+endfunction
+
+" :make and :lmake of a csound buffer with the csound compiler call this
+function! csound#run#fix_qflist(cmd) abort
+  if &filetype !=# 'csound' || get(b:, 'current_compiler', '') !=# 'csound'
+        \ || empty(expand('%'))
+    return
+  endif
+  let loc = a:cmd ==# 'lmake'
+  let items = s:fix_items(loc ? getloclist(0) : getqflist(), expand('%:p'))
+  if loc
+    call setloclist(0, items, 'r')
+  else
+    call setqflist(items, 'r')
+  endif
 endfunction
 
 " a string or list option as a list of arguments
@@ -73,13 +135,15 @@ function! csound#run#stop() abort
   if !csound#run#running()
     return
   endif
+  " the exit callback may reset s:job while we wait
+  let job = s:job
   if has('nvim')
-    call jobstop(s:job)
-    call jobwait([s:job], 2000)
+    call jobstop(job)
+    call jobwait([job], 2000)
   else
-    call job_stop(s:job)
+    call job_stop(job)
     let tries = 0
-    while job_status(s:job) ==# 'run' && tries < 200
+    while job_status(job) ==# 'run' && tries < 200
       sleep 10m
       let tries += 1
     endwhile
@@ -131,11 +195,12 @@ function! s:finish(id, status) abort
   endif
   call s:append(a:id, ['', '[csound-vim: exit status ' . a:status . ']'])
   let s:job = v:null
-  if s:state.quickfix
+  if !empty(s:state.file)
     let win = win_getid()
+    let items = getqflist({'lines': getbufline(s:state.buf, 1, '$'),
+          \ 'efm': csound#run#errorformat()}).items
     call setqflist([], ' ', {'title': s:state.title,
-          \ 'lines': getbufline(s:state.buf, 1, '$'),
-          \ 'efm': csound#run#errorformat()})
+          \ 'items': s:fix_items(items, s:state.file)})
     botright cwindow
     call win_gotoid(win)
   endif
@@ -178,11 +243,12 @@ function! s:nvim_exit(id, job, status, event) abort
   call s:finish(a:id, a:status)
 endfunction
 
-" start {cmd} in directory {cwd}; {quickfix}: parse its errors at the end
-function! s:start(cmd, cwd, title, quickfix) abort
+" start {cmd} in directory {cwd}; if {file} is not empty, the errors of
+" this run of it go to the quickfix list at the end
+function! s:start(cmd, cwd, title, file) abort
   call csound#run#stop()
   let s:id += 1
-  let s:state = {'buf': s:output_buffer(), 'title': a:title, 'quickfix': a:quickfix,
+  let s:state = {'buf': s:output_buffer(), 'title': a:title, 'file': a:file,
         \ 'empty': 1, 'closed': 0, 'partial': {'stdout': '', 'stderr': ''}}
   call s:append(s:id, ['$ ' . join(a:cmd), ''])
   if has('nvim')
@@ -221,7 +287,7 @@ function! csound#run#run(args) abort
     return s:error(v:exception)
   endtry
   let cmd = s:csound() + s:arglist(a:args) + sources
-  call s:start(cmd, fnamemodify(file, ':h'), 'csound ' . expand('%:t'), 1)
+  call s:start(cmd, fnamemodify(file, ':h'), 'csound ' . expand('%:t'), file)
 endfunction
 
 " the file written by :CsoundRender
@@ -264,7 +330,7 @@ function! csound#run#play(file) abort
   elseif empty(player)
     return s:error('no audio player found, see :help g:csound_player')
   endif
-  call s:start(player + [file], fnamemodify(file, ':h'), 'play ' . fnamemodify(file, ':t'), 0)
+  call s:start(player + [file], fnamemodify(file, ':h'), 'play ' . fnamemodify(file, ':t'), '')
 endfunction
 
 " for the mappings: stop Csound if it is running, otherwise execute {cmd}

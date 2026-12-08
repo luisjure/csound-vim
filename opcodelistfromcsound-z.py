@@ -1,101 +1,117 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
-generates a list of opcodes form the command "csound -z"
+Generate the lists of opcodes of csound-vim from your own Csound, with the
+plugins you have installed, from the output of "csound -z2":
+
+  DIR/syntax/mycsound_opcodes   keywords for syntax highlighting
+  DIR/words/mycsound.txt        words for completion
+
+which csound-vim uses in place of its default lists.
+
+usage: opcodelistfromcsound-z.py [-f] [DIR]
+
+DIR is the directory of csound-vim by default, but can be any directory in
+Vim's 'runtimepath', such as ~/.vim (~/vimfiles on Windows) or
+~/.config/nvim.  With -f existing files are replaced without asking.  Set
+CSOUND to the Csound command to use, if it is not "csound".
+
 this file is part of csound-vim
 https://github.com/luisjure/csound-vim
-Last change: 2020-02-16
-
-@author: lj
+Maintainer: luis jure <luisjure@internet.com.uy>
+License: MIT
 """
 
-import subprocess as sp
-import re
 import os
+import re
+import shlex
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
-# exit if Csound not found
-csound=shutil.which("csound")
-if csound==None:
-    print("Csound not found. Nothing to do")
-    exit()
+IDENT = re.compile(r"[A-Za-z_]\w*")
 
-# output file
-outfile="./syntax/mycsound_opcodes"
 
-# check if the file already exists and whether to overwrite it or not
-if os.path.isfile(outfile):
-    mycsound=open(outfile, "r")
-    csound_version=mycsound.readline()
-    print("The file {0} already exists".format(outfile))
-    print("for {0}".format(csound_version[2:]), end="")
-    cont = ""
-    while cont == "":
-        x = input("Do you want to overwrite it? (y/n): ")
-        if x.lower() in ('y', 'yes'):
-            cont="yes"
-        elif x.lower() in ('n', 'no'):
-            print("The file {0} will not be replaced, exiting".format(outfile))
-            cont="no"
-            exit()
-        else:
-            print("Not a valid option, please enter y[es] or n[o]")
+def run(cmd):
+    """Output (stdout and stderr) of {cmd}, without input: "csound -z"
+    waits for it otherwise."""
+    return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True).stdout
 
-# dump the output of csound -z into a string and split by lines into a list
-output = sp.check_output("csound -z 2>&1; exit 0", shell=True, universal_newlines=True)
-output_split = output.split('\n')
 
-# find the beginning of the opcode list
-x1 = output_split.index("")
+def listed_opcodes(listing):
+    """The opcode names in the output of "csound -z": the words up to the
+    line "<number> opcodes"."""
+    m = re.search(r"^(.*?)^\s*\d+ opcodes\s*$", listing, re.S | re.M)
+    return set(IDENT.findall(m.group(1))) if m else set()
 
-for x in output_split:
-    if x.startswith("--Csound version"):
-        csound_version = '" ' + x[2:]
-    # find the end of the opcode list
-    elif re.match("^\d* opcodes", x):
-        x2 = output_split.index(x)
 
-# crop to the list of opcodes and flatten the list
-opcode_list = [x.split() for x in output_split[x1+1:x2]]
-opcodes = [opcode for line in opcode_list for opcode in line]
+def keyword_lines(names, width=78):
+    """':syn keyword' lines for {names}, a few on each line."""
+    lines, line = [], "syn keyword csOpcode"
+    for name in names:
+        if len(line) + 1 + len(name) > width:
+            lines.append(line)
+            line = "syn keyword csOpcode"
+        line += " " + name
+    lines.append(line)
+    return lines
 
-# remove words related to instrument and opcode definition
-# and control opcodes
-words = [
-        "cggoto",
-        "cigoto",
-        "cingoto",
-        "ckgoto",
-        "cngoto",
-        "cnkgoto",
-        "endin",
-        "endop",
-        "goto",
-        "igoto",
-        "instr",
-        "kgoto",
-        "loop_ge",
-        "loop_gt",
-        "loop_le",
-        "loop_lt",
-        "opcode",
-        "rigoto",
-        "tigoto",
-        "timout"
-        ]
 
-for j in words:
-    opcodes.remove(j)
+def may_write(path, force):
+    """True if {path} can be written: it does not exist, or the user agrees."""
+    if force or not path.exists():
+        return True
+    first = path.read_text(encoding="utf-8", errors="replace").splitlines()[:5]
+    made = next((l[2:] for l in first if "Csound version" in l), "")
+    print(f"{path} already exists" + (f", {made}" if made else ""))
+    if not sys.stdin.isatty():
+        print("use -f to replace it")
+        return False
+    while True:
+        answer = input("Replace it? (y/n) ").strip().lower()
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
 
-# calculate number of opcodes
-opcodes_number = str(len(opcodes))
-# opcode_number = '" ' + str(len(opcodes)) + ' opcodes'
-opcodes.sort()
 
-with open(outfile, 'w') as outf:
-    print("\nWriting list of {0} opcodes to {1}\n".format(opcodes_number, outfile))
-    outf.write(csound_version + "\n")
-    outf.write('" ' + opcodes_number + " opcodes\n")
-    for opcode in opcodes:
-        outf.write("syn keyword CsOpcode " + opcode + "\n")
+def main():
+    args = sys.argv[1:]
+    force = "-f" in args
+    args = [a for a in args if a != "-f"]
+    if len(args) > 1 or (args and args[0].startswith("-")):
+        sys.exit(__doc__)
+    root = Path(args[0]).expanduser() if args else Path(__file__).resolve().parent
 
+    csound = shlex.split(os.environ.get("CSOUND", "csound"))
+    if not csound or not shutil.which(csound[0]):
+        sys.exit(f"{csound[0] if csound else 'csound'} not found, nothing to do")
+    version = re.search(r"Csound version.*", run(csound + ["--version"]))
+    version = version.group(0).strip() if version else "Csound version unknown"
+    # -z2 includes the deprecated and renamed opcodes, older Csound lack it
+    names = listed_opcodes(run(csound + ["-z2"])) or listed_opcodes(run(csound + ["-z"]))
+    if not names:
+        sys.exit('no list of opcodes in the output of "csound -z"')
+    names = sorted(names)
+
+    syntax = root / "syntax" / "mycsound_opcodes"
+    words = root / "words" / "mycsound.txt"
+    if not may_write(syntax, force):
+        sys.exit("nothing written")
+    header = [
+        "\" this file is part of csound-vim",
+        "\" https://github.com/luisjure/csound-vim",
+        "\" GENERATED by opcodelistfromcsound-z.py from csound -z2",
+        f"\" {version}",
+        f"\" {len(names)} opcodes",
+        "",
+    ]
+    for path, lines in ((syntax, header + keyword_lines(names)), (words, names)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{version}: {len(names)} opcodes written to\n  {syntax}\n  {words}")
+
+
+if __name__ == "__main__":
+    main()

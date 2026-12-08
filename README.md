@@ -5,8 +5,7 @@
 **`csound-vim`** is a plugin that turns the powerful text editor [Vim](https://www.vim.org/) into a simple but productive
 Csound development environment.
 
-It provides several functionalities for editing Csound files (`.orc`, `.sco`, `.csd`, `.udo`), like syntax recognition and
-highlighting, folding, autocompletion, quick access to the Csound manual and templates, as well as commands for compiling Csound files and listening to the results, without leaving the editor.
+It provides several functionalities for editing Csound files (`.orc`, `.sco`, `.csd`, `.udo`), like syntax recognition and highlighting, folding, autocompletion, quick access to the Csound manual and templates, as well as commands for compiling Csound files and listening to the results, without leaving the editor.
 
 **`csound-vim`** can be combined with Steven Yi's [csound-repl](https://github.com/kunstmusik/csound-repl) for live coding.
 
@@ -21,23 +20,21 @@ highlighting, folding, autocompletion, quick access to the Csound manual and tem
 
 `csound-vim` should be installed in your usual plugin directory.
 
-When using **Vim's native package management** (added in Vim 8), the path of Vim's local plugin directory is of the form:
+When using **Vim's native package management**, the path of Vim's local plugin directory is of the form:
 
     $HOME/.vim/pack/foo/start/
 
-where `foo` is you whatever arbitrary name you chose. 
+where `foo` is whatever arbitrary name you choose. In **Neovim**, the equivalent directory is:
 
-If you are using a **plugin manager** like [pathogen](https://github.com/tpope/vim-pathogen), your plugins should be located under:
- 
-    $HOME/.vim/bundle/
+    $HOME/.local/share/nvim/site/pack/foo/start/
 
-This should also work with other compatible plugin managers, like [Vundle](https://github.com/VundleVim/Vundle.vim), [NeoBundle](https://github.com/Shougo/neobundle.vim), or [vim-plug](https://github.com/junegunn/vim-plug).
+The plugin can also be installed with any plugin manager, such as [vim-plug](https://github.com/junegunn/vim-plug).
 
 ### how to install it
 
 In your Vim plugin directory you can either download and unpack the latest [release](https://github.com/luisjure/csound-vim/releases), or clone the `git` repository:
 
-    git clone git://github.com/luisjure/csound-vim/
+    git clone https://github.com/luisjure/csound-vim.git
 
 In this case, you can update the plugin simply running `git pull` in the `csound-vim` plugin directory.
 
@@ -45,11 +42,11 @@ In this case, you can update the plugin simply running `git pull` in the `csound
 
 Although it is generally recommended to install Vim plugins locally under users' homes, the plugin can also be installed system-wide following the methods described above, substituting `$HOME/.vim/` with `$VIM/vimfiles/`.
 
-### Installation with a package manager
+### installation with a package manager
 
-`vim-csound` has been packaged for some Linux distributions, and can be installed using the respective package managers:
+`csound-vim` has been packaged for some Linux distributions (as `vim-csound` in Arch Linux, `app-vim/csound-syntax` in Gentoo), and can be installed using the respective package managers:
 
-- [Arch Linux](https://archlinux.org/packages/community/any/vim-csound/): `pacman -S vim-csound`
+- [Arch Linux](https://archlinux.org/packages/extra/any/vim-csound/): `pacman -S vim-csound`
 - [Gentoo](https://packages.gentoo.org/packages/app-vim/csound-syntax): `emerge app-vim/csound-syntax`
 
 
@@ -57,34 +54,32 @@ Although it is generally recommended to install Vim plugins locally under users'
 
 ### syntax highlighting
 
-The plugin provides highlighting of all (or most) Csound syntactic elements. 
+The plugin provides highlighting of all (or most) Csound syntactic elements, in the classic syntax and in the new syntax of Csound 7: explicit types (`freq:i`, `sig:a[]`, `amp@global:k`), the new user-defined opcodes (`opcode name(arg:i):(a)`), `struct`, `true`/`false`, `for ... in`, `switch`, multi-line strings `{{ }}`. Scores, both `.sco` files and the `<CsScore>` section of a CSD, have their own highlighting. See `:help csound-colors` to change the colours.
 
-The list of opcodes for highlighting is loaded from an external file. By default, the file **`syntax/csound_opcodes`** will be used, containing a list of `opcodes` updated to Csound 6.14.
+The list of opcodes for highlighting (and completion) is loaded from an external file. By default, the file **`syntax/csound_opcodes`** is used, with the opcodes of Csound 7: those documented in the [manual](https://github.com/csound/manual), the usual plugins, and the old names that Csound 7 still accepts (`ATSadd` for `atsadd`, `zdf_1pole` for `zdf1pole`).
 
-#### user-defined `opcodes` list
+#### your own `opcodes` list
 
-If the file **`syntax/mycsound_opcodes`** exists, it will be loaded instead of the default file.
+To highlight and complete exactly the opcodes of your own Csound, with the plugins you have installed, generate the lists `syntax/mycsound_opcodes` and `words/mycsound.txt` from the output of `csound -z2` with one of the two scripts in the plugin directory (Python, or a POSIX shell script):
 
-It is recommended to generate this local file from the output of `csound -z`, to match the installed version of Csound. Two scripts are provided (Python and bash) that, in case they work, will do this automatically. They have had very limited testing and only on Linux, so try them at your own risk.
+    python3 opcodelistfromcsound-z.py
+    sh opcodelistfromcsound-z.sh
 
-Running any of these two scripts, should generate the file `mycsound_opcodes` under `syntax/`:
+They write the lists to the plugin directory, or to the directory given as argument, which can be any directory in Vim's `runtimepath`, such as `~/.vim` or `~/.config/nvim`. If the lists exist, they are used instead of the default ones. Run the script again after installing a new Csound or new plugins (`-f` replaces the lists without asking), or delete the two files to go back to the default lists. See `:help csound-opcode-list`.
 
-    bash opcodelistfromcsound-z.sh
-
-    python opcodelistfromcsound-z.py
-   
+The default lists are generated from the manual and Csound 7 with `tools/gen_opcode_lists.py`.
 
 ### folding
 
-The [folding](http://vimdoc.sourceforge.net/htmldoc/usr_28.html) function in Vim is used to fold orchestra and score sections, instruments and user defined opcodes, multi-line comments, etc.
+The folding function in Vim (see `:help folding`) is used to fold orchestra and score sections, instruments and user defined opcodes, multi-line comments, etc.
 
-By default, the folding method is set to `syntax` by the plugin. It has been reported that, on some systems, folding might impact the performance negatively for large files with many folds. If that is the case, syntax folding can be disabled by including this line in `.vimrc`:
+By default, the folding method is set to `syntax` by the plugin. It has been reported that, on some systems, folding might impact the performance negatively for large files with many folds. If that is the case, syntax folding can be disabled by including this line in `.vimrc` (or `init.vim` in Neovim):
 
     let g:csound_fold = 0
 
 To keep syntax folding, but having the folds open by default when creating or opening a file, this line should be included instead:
 
-    autocmd FileType csound normal zR
+    autocmd FileType csound setlocal foldlevel=99
 
 ### compiling and playing
 
@@ -119,7 +114,7 @@ When creating a new file with the `.csd` extension, the file `templates/template
 
 A dictionary is included with all the valid `opcode` names in the language, to be used with the built-in autocompletion function in Vim.
 In insert or replace mode, type a few letters and then press `Ctrl-n` or `Ctrl-p`; a menu will appear with all the possible completions.
-See [`:he ins-completion`](http://vimdoc.sourceforge.net/htmldoc/insert.html#ins-completion) for more details.
+See `:help ins-completion` for more details.
 
 ### Csound manual
 
@@ -129,7 +124,7 @@ If the global variable `g:csound_manual` points to a local checkout of the manua
 
     git clone https://github.com/csound/manual ~/src/csound-manual
 
-and in `.vimrc`:
+and in `.vimrc` (or `init.vim` in Neovim):
 
     let g:csound_manual = "~/src/csound-manual"
 
@@ -150,10 +145,11 @@ Patches or at least ideas of how to implement the changes are most welcome.
 
 ### Acknowledgements
 
-People who contributed with ideas, suggestions, patches, or simply encouragement include: Nicola Bernardini, Brett Cornwall, Jay Chernik, Pete Goodeve, Dave Phillips, and Steven Yi.
+People who contributed with ideas, suggestions, patches, or simply encouragement include: Nicola Bernardini, Brett Cornwall, Jay Chernik, Pete Goodeve, Dave Phillips, and Steven Yi. Update to Csound 7
+assisted by Claude.
 
 ## License
 
-Copyright © 2001-2020 Luis Jure, The MIT License.
+Copyright © 2001-2026 Luis Jure, The MIT License.
 
 See the [`LICENSE`](./LICENSE) file for more details.

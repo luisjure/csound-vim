@@ -52,12 +52,12 @@ def sibling(name, stem):
     return bool(m and n and m.group(1) == n.group(1) and n.group(2) in m.group(2))
 
 
-def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    manual = Path(sys.argv[1]).expanduser()
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else (
-        Path(__file__).resolve().parent.parent / "autoload/csound/aliases.vim")
+def read_manual(manual):
+    """Read the opcode pages of the manual checkout {manual}.
+
+    Return (headings, aliases): the heading of every page by page name, and
+    the names whose page has another name, with that page.
+    """
     opdir = manual / "docs" / "opcodes"
     if not opdir.is_dir():
         sys.exit(f"{opdir} not found: is {manual} a checkout of csound/manual?")
@@ -68,6 +68,7 @@ def main():
         lower.setdefault(stem.lower(), stem)
 
     aliases = {}
+    headings = {}
 
     def add(name, page):
         if name and name not in pages and name not in aliases:
@@ -78,6 +79,7 @@ def main():
         m = HEADING.search(text)
         heading = html.unescape(m.group(1)).replace("\\", "").strip() if m else ""
         heading = heading.replace("ˆ", "^")  # &circ; is not a caret
+        headings[stem] = heading
         # the heading is the opcode name, except that the conversion to
         # Markdown lowercased some and dropped underscores of others
         squashed = stem.lower().replace("_", "")
@@ -103,12 +105,26 @@ def main():
             add(heading[1:], stem)
         if heading.startswith("$"):  # $NAME: macro expansion
             add("$", stem)
+    return headings, aliases
 
+
+def manual_rev(manual):
+    """The short commit id of the manual checkout, or ''."""
     try:
-        rev = subprocess.run(["git", "-C", str(manual), "rev-parse", "--short",
-                              "HEAD"], capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["git", "-C", str(manual), "rev-parse", "--short",
+                               "HEAD"], capture_output=True, text=True).stdout.strip()
     except OSError:
-        rev = ""
+        return ""
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    manual = Path(sys.argv[1]).expanduser()
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else (
+        Path(__file__).resolve().parent.parent / "autoload/csound/aliases.vim")
+    aliases = read_manual(manual)[1]
+    rev = manual_rev(manual)
 
     def vimstr(s):
         return "'" + s.replace("'", "''") + "'"

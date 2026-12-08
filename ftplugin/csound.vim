@@ -17,8 +17,12 @@ let s:root = expand('<sfile>:p:h:h')
 setlocal commentstring=;\ %s
 setlocal comments=s1:/*,mb:*,ex:*/,://,:;
 
-" completion from the dictionary of opcodes (CTRL-N, CTRL-P)
-execute 'setlocal dictionary+=' . escape(fnameescape(s:root . '/words/csound.txt'), ',')
+" completion from the dictionary of opcodes (CTRL-N, CTRL-P): the one made
+" by opcodelistfromcsound-z.py or .sh, anywhere in 'runtimepath', if any
+let s:words = get(globpath(&runtimepath, 'words/mycsound.txt', 0, 1), 0,
+      \ s:root . '/words/csound.txt')
+execute 'setlocal dictionary+=' . escape(fnameescape(s:words), ',')
+unlet s:words
 setlocal complete+=k
 
 " K looks up the manual

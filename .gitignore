@@ -4,3 +4,5 @@ personal/
 syntax/mycsound_opcodes
 macros/mycsound_macros
 doc/tags
+words/mycsound.txt
+__pycache__/

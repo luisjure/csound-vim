@@ -32,3 +32,10 @@ nnoremap <silent> <Plug>(csound-render)   :<C-U>call csound#run#toggle('CsoundRe
 nnoremap <silent> <Plug>(csound-play)     :<C-U>call csound#run#toggle('CsoundPlay')<CR>
 nnoremap <silent> <Plug>(csound-check)    :<C-U>silent update <Bar> make<CR>
 nnoremap <silent> <Plug>(csound-stop)     :<C-U>CsoundStop<CR>
+
+" complete the errors of :make with the csound compiler, see
+" csound#run#fix_qflist()
+augroup csound_vim
+  autocmd!
+  autocmd QuickFixCmdPost make,lmake call csound#run#fix_qflist(expand('<amatch>'))
+augroup END
