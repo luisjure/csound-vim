@@ -57,9 +57,9 @@ unlet! s:file s:line
 syn keyword	csHeader	sr kr ksmps nchnls nchnls_i 0dbfs A4
 
 " program flow control
-syn keyword	csConditional	if then ithen kthen elseif else endif
+syn keyword	csConditional	if then ithen kthen elseif else endif fi
 syn keyword	csConditional	switch case default endsw
-syn keyword	csLoop	while until do od break continue
+syn keyword	csLoop	while until do od enduntil break continue
 " for var[, index] in array do ... od: "in" is also an opcode
 syn keyword	csLoop	for nextgroup=csForVars skipwhite
 syn match	csForVars	"[^;]\{-}\ze\<in\>" contained contains=csVariable,csType nextgroup=csForIn
@@ -106,6 +106,11 @@ syn region	csString	start=+"+ skip=+\\\\\|\\"+ end=+"+ oneline contains=csEscape
 syn match	csEscape	"\\\%(\o\{1,3}\|.\)" contained
 syn match	csFormat	"%[-+ #0]*\%(\d\+\|\*\)\=\%(\.\%(\d\+\|\*\)\)\=[diouxXeEfFgGcs%]" contained
 syn region	csStringML	start="{{" end="}}" contains=csStringML fold
+" a string not closed on its line
+syn match	csStringError	+"\%([^"\\]\|\\.\)*$+
+
+" line continuation: a backslash at the end of the line
+syn match	csContinuation	"\\\ze\s*\%(;.*\|//.*\)\=$"
 
 " comments
 syn match	csComment	";.*$" contains=@Spell,csTodo
@@ -119,7 +124,7 @@ syn match	csMacroName	"\h\w*\%(([^)]*)\)\=" contained nextgroup=csDefine skipwhi
 syn region	csDefine	matchgroup=csMacro start="#" skip="\\#" end="#" contained fold transparent contains=TOP
 syn match	csMacro	"^\s*#\s*\%(undef\|ifdef\|ifndef\)\>" nextgroup=csMacroName skipwhite
 syn match	csMacro	"^\s*#\s*include\%(str\)\=\>"
-syn match	csMacro	"^\s*#\s*\%(else\|end\)\>"
+syn match	csMacro	"^\s*#\s*\%(else\|end\%(if\)\=\)\>"
 syn match	csMacroUse	"\$\h\w*\.\="
 
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
@@ -155,7 +160,7 @@ syn region	csLicense	matchgroup=csdTags start="<Cs\%(Short\)\=License>" end="</C
 syn region	csFile	matchgroup=csdTags start="<CsFile\>[^>]*>" end="</CsFile>" fold
 syn region	csFile	matchgroup=csdTags start="<Cs\%(FileB\|MidifileB\|SampleB\)\>[^>]*>" end="</Cs\%(FileB\|MidifileB\|SampleB\)>" fold
 " sections for front ends
-syn region	csFile	matchgroup=csdTags start="<\z(Cabbage\|CsHtml5\|bsbPanel\|bsbPresets\|MacOptions\|MacGUI\)\>[^>]*>" end="</\z1>" fold
+syn region	csFile	matchgroup=csdTags start="<\z(Cabbage\|CsHtml5\|html\|HTML\|bsbPanel\|bsbPresets\|MacOptions\|MacGUI\)\>[^>]*>" end="</\z1>" fold
 syn region	csInstruments	matchgroup=csdTags start="<CsInstruments>" end="</CsInstruments>" fold transparent contains=TOP
 " the score, with the syntax of syntax/csound_score.vim
 unlet! b:current_syntax
@@ -193,6 +198,8 @@ hi def link csLabelRef	csLabel
 hi def link csString	String
 hi def link csStringML	String
 hi def link csEscape	SpecialChar
+hi def link csStringError	Error
+hi def link csContinuation	SpecialChar
 hi def link csFormat	SpecialChar
 hi def link csComment	Comment
 hi def link csTodo	Todo
