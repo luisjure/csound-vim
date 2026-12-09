@@ -155,11 +155,14 @@ function! s:output_buffer() abort
   let nr = bufnr(s:bufname)
   if nr < 0
     let nr = bufadd(s:bufname)
-    call bufload(nr)
+    " set the options before loading: with buftype=nofile, bufload() does not
+    " try to read 'csound://output' as a file, and autocommands that run on
+    " load (e.g. BufWinEnter in Neovim) see a scratch buffer, not a file
     call setbufvar(nr, '&buftype', 'nofile')
     call setbufvar(nr, '&bufhidden', 'hide')
     call setbufvar(nr, '&swapfile', 0)
     call setbufvar(nr, '&buflisted', 0)
+    call bufload(nr)
   endif
   call deletebufline(nr, 1, '$')
   if empty(win_findbuf(nr))
